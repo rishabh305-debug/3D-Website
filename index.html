@@ -1,0 +1,534 @@
+<!doctype html>
+<!--
+  ORBIS — single-file website (index.html)
+
+  HOW TO PUBLISH (works on all devices):
+  1. Save this file as index.html inside a folder (e.g. "orbis").
+  2. Upload the folder to GitHub, then in repo Settings → Pages →
+     Source: "Deploy from a branch" → branch: main → folder: / (root) → Save.
+     (Or simply drag the folder onto https://app.netlify.com/drop)
+  3. Open the generated URL on any phone / laptop — done.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Orbis — Every layer is a timestamp</title>
+
+<!-- Fonts (Fontsource CDN) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@latest/300.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@latest/400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@latest/500.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@latest/600.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@latest/700.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/playfair-display@latest/400-italic.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/playfair-display@latest/500-italic.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/playfair-display@latest/600-italic.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-serif@latest/400-italic.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@latest/300.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@latest/400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@latest/500.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@latest/600.css" />
+
+<!-- Tailwind CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+  * { font-family: 'Inter', sans-serif; }
+  .font-playfair { font-family: 'Playfair Display', serif; }
+  .font-heading { font-family: 'Instrument Serif', serif; }
+  .font-body { font-family: 'Barlow', sans-serif; }
+
+  html { scroll-behavior: smooth; }
+  html, body { margin: 0; background: #000; -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh; }
+
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+
+  /* ---- Liquid glass ---- */
+  .liquid-glass {
+    position: relative; overflow: hidden;
+    background: rgba(255,255,255,0.01); background-blend-mode: luminosity;
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,0.1);
+  }
+  .liquid-glass::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.4px;
+    background: linear-gradient(180deg,
+      rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.15) 20%, rgba(255,255,255,0) 40%,
+      rgba(255,255,255,0) 60%, rgba(255,255,255,0.15) 80%, rgba(255,255,255,0.45) 100%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude; pointer-events: none;
+  }
+
+  /* ---- Scroll reveal (blur + rise, like the cards) ---- */
+  .reveal {
+    opacity: 0; transform: translateY(24px); filter: blur(10px);
+    transition: opacity .8s cubic-bezier(.16,1,.3,1), transform .8s cubic-bezier(.16,1,.3,1), filter .8s cubic-bezier(.16,1,.3,1);
+  }
+  .reveal.is-in { opacity: 1; transform: translateY(0); filter: blur(0); }
+
+  /* ---- Load animations ---- */
+  @keyframes heroReveal { 0% { opacity:0; transform:translateY(28px); filter:blur(12px);} 100% { opacity:1; transform:translateY(0); filter:blur(0);} }
+  @keyframes heroFadeUp { 0% { opacity:0; transform:translateY(20px);} 100% { opacity:1; transform:translateY(0);} }
+  @keyframes heroZoom { 0% { transform:scale(1.12);} 100% { transform:scale(1);} }
+  .hero-anim { opacity:0; animation-fill-mode:forwards; animation-timing-function:cubic-bezier(0.16,1,0.3,1); }
+  .hero-reveal { animation-name:heroReveal; animation-duration:1.1s; }
+  .hero-fade { animation-name:heroFadeUp; animation-duration:1s; }
+  .hero-zoom { animation:heroZoom 1.8s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+  @keyframes charIn { from { opacity:0; } to { opacity:1; } }
+  .char-in { opacity:0; animation:charIn .5s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior:auto; }
+    .hero-anim, .hero-zoom, .char-in { animation:none; opacity:1; }
+    .reveal { transition:none; opacity:1; transform:none; filter:none; }
+  }
+
+  ::selection { background: rgba(255,255,255,0.2); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+const { useEffect, useRef, useState } = React;
+
+/* ---------------- Assets ---------------- */
+const BG_IMAGE_1 = "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260609_195923_b0ba8ace-1d1d-4f2c-9a28-1ab84b330680.png&w=1280&q=85";
+const BG_IMAGE_2 = "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260609_201152_bba90a12-bf12-459f-91f0-51f237dbaf3b.png&w=1280&q=85";
+const CAPABILITIES_VIDEO = "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260622_093722_ccfc7ebf-182f-419f-8a62-2dc02db7dd9d.mp4?spm=a2ty_o01.29997173.0.0.166355fb6fzCQ7&file=hf_20260622_093722_ccfc7ebf-182f-419f-8a62-2dc02db7dd9d.mp4";
+const CINEMATIC_VIDEO = "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260619_191346_9d19d66e-86a4-47f7-8dc6-712c1788c3b2.mp4";
+
+const NAV_LINKS = [
+  { id: "main", label: "Main" },
+  { id: "features", label: "Features" },
+  { id: "deep-time", label: "Deep Time" },
+];
+
+/* ---------------- Icons ---------------- */
+const ImageIcon = ({ className = "" }) => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" className={className}>
+    <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z" />
+  </svg>
+);
+const MovieIcon = ({ className = "" }) => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" className={className}>
+    <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z" />
+  </svg>
+);
+const LightbulbIcon = ({ className = "" }) => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" className={className}>
+    <path d="M12 2C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7zM9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1z" />
+  </svg>
+);
+
+/* ---------------- Scroll reveal wrapper ---------------- */
+function Reveal({ children, delay = 0, className = "" }) {
+  const ref = useRef(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") { setInView(true); return; }
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { setInView(true); obs.disconnect(); } });
+    }, { threshold: 0.15, rootMargin: "0px 0px -40px 0px" });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={`reveal ${inView ? "is-in" : ""} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
+      {children}
+    </div>
+  );
+}
+
+/* ---------------- Scrollspy ---------------- */
+function useScrollSpy(ids) {
+  const [active, setActive] = useState(ids[0] || "");
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
+    if (!els.length) return;
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) setActive(e.target.id); });
+    }, { rootMargin: "-40% 0px -55% 0px", threshold: 0 });
+    els.forEach((el) => obs.observe(el));
+    return () => obs.disconnect();
+  }, [ids.join("|")]);
+  return active;
+}
+
+/* ---------------- FadingVideo: smooth loop, glitchy last 0.2s cropped ---------------- */
+const CROP_END_SECONDS = 0.2;
+const LOOP_DIP_MS = 300;
+const LOOP_FADE_IN_MS = 500;
+
+function FadingVideo({ src, className = "", style = {} }) {
+  const videoRef = useRef(null);
+  const fadeRafRef = useRef(0);
+  const watchRafRef = useRef(0);
+  const opacityRef = useRef(0);
+  const loopingRef = useRef(false);
+  const cooldownUntilRef = useRef(0);
+
+  const setOpacity = (v) => { opacityRef.current = v; if (videoRef.current) videoRef.current.style.opacity = v.toFixed(3); };
+  const cancelFade = () => { if (fadeRafRef.current) { cancelAnimationFrame(fadeRafRef.current); fadeRafRef.current = 0; } };
+  const fadeIn = (ms = 500) => {
+    cancelFade(); const from = opacityRef.current; const start = performance.now();
+    const step = (now) => { const t = Math.min(1, (now - start) / ms); setOpacity(from + (1 - from) * t); fadeRafRef.current = t < 1 ? requestAnimationFrame(step) : 0; };
+    fadeRafRef.current = requestAnimationFrame(step);
+  };
+  const fadeOut = (ms = LOOP_DIP_MS) => {
+    cancelFade(); const from = opacityRef.current; const start = performance.now();
+    const step = (now) => { const t = Math.min(1, (now - start) / ms); setOpacity(from * (1 - t)); fadeRafRef.current = t < 1 ? requestAnimationFrame(step) : 0; };
+    fadeRafRef.current = requestAnimationFrame(step);
+  };
+  const restart = () => {
+    const el = videoRef.current;
+    loopingRef.current = false; cooldownUntilRef.current = performance.now() + 400;
+    if (!el) return;
+    try { el.currentTime = 0; } catch (e) {}
+    const p = el.play(); if (p && p.catch) p.catch(() => {});
+    fadeIn(LOOP_FADE_IN_MS);
+  };
+  const guard = () => {
+    const el = videoRef.current;
+    if (!el || el.seeking || !el.duration || Number.isNaN(el.duration)) return;
+    if (performance.now() < cooldownUntilRef.current) return;
+    const loopAt = Math.max(0.5, el.duration - CROP_END_SECONDS);
+    if (el.currentTime >= loopAt) { restart(); return; }
+    if (!loopingRef.current && el.currentTime >= loopAt - LOOP_DIP_MS / 1000) { loopingRef.current = true; fadeOut(LOOP_DIP_MS); }
+  };
+
+  useEffect(() => {
+    const check = () => { watchRafRef.current = requestAnimationFrame(check); const el = videoRef.current; if (el && !el.paused) guard(); };
+    watchRafRef.current = requestAnimationFrame(check);
+    return () => { cancelAnimationFrame(watchRafRef.current); cancelFade(); };
+  }, []);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || typeof el.requestVideoFrameCallback !== "function") return;
+    let id = 0;
+    const onFrame = () => { guard(); id = el.requestVideoFrameCallback(onFrame); };
+    id = el.requestVideoFrameCallback(onFrame);
+    return () => { if (id && typeof el.cancelVideoFrameCallback === "function") el.cancelVideoFrameCallback(id); };
+  }, []);
+
+  useEffect(() => {
+    const onVis = () => { if (!document.hidden) guard(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
+  return (
+    <video
+      ref={(el) => { videoRef.current = el; if (el) el.muted = true; }}
+      src={src} className={className} style={{ opacity: 0, ...style }}
+      autoPlay muted playsInline preload="auto"
+      onLoadedData={() => {
+        loopingRef.current = false; cooldownUntilRef.current = performance.now() + 500;
+        setOpacity(0); fadeIn(500);
+        const el = videoRef.current;
+        if (el) { el.muted = true; const p = el.play(); if (p && p.catch) p.catch(() => {}); }
+      }}
+      onTimeUpdate={guard}
+      onEnded={restart}
+    />
+  );
+}
+
+/* ---------------- Spotlight reveal layer ---------------- */
+const SPOTLIGHT_R = 260;
+function RevealLayer({ image, cursorX, cursorY }) {
+  const canvasRef = useRef(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [maskUrl, setMaskUrl] = useState("");
+
+  useEffect(() => {
+    const resize = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !size.w || !size.h) return;
+    if (canvas.width !== size.w) canvas.width = size.w;
+    if (canvas.height !== size.h) canvas.height = size.h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, size.w, size.h);
+    const g = ctx.createRadialGradient(cursorX, cursorY, 0, cursorX, cursorY, SPOTLIGHT_R);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.4, "rgba(255,255,255,1)");
+    g.addColorStop(0.6, "rgba(255,255,255,0.75)");
+    g.addColorStop(0.75, "rgba(255,255,255,0.4)");
+    g.addColorStop(0.88, "rgba(255,255,255,0.12)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cursorX, cursorY, SPOTLIGHT_R, 0, Math.PI * 2);
+    ctx.fill();
+    setMaskUrl(canvas.toDataURL());
+  }, [cursorX, cursorY, size]);
+
+  return (
+    <React.Fragment>
+      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0" style={{ display: "none" }} />
+      <div
+        className="pointer-events-none absolute inset-0 z-30 bg-center bg-cover bg-no-repeat"
+        style={{
+          backgroundImage: `url(${image})`,
+          opacity: maskUrl ? 1 : 0,
+          maskImage: maskUrl ? `url(${maskUrl})` : undefined,
+          WebkitMaskImage: maskUrl ? `url(${maskUrl})` : undefined,
+          maskSize: "100% 100%",
+          WebkitMaskSize: "100% 100%",
+        }}
+      />
+    </React.Fragment>
+  );
+}
+
+/* ---------------- Responsive pill navbar ---------------- */
+function Nav() {
+  const active = useScrollSpy(NAV_LINKS.map((l) => l.id));
+  return (
+    <nav aria-label="Primary" className="fixed top-0 left-0 right-0 z-[100] flex items-center gap-3 p-4 sm:p-5">
+      <a href="#main" aria-label="Orbis — back to top" className="flex shrink-0 items-center gap-2">
+        <svg width="26" height="26" viewBox="0 0 256 256" fill="#ffffff" aria-hidden="true">
+          <path d="M 256 256 L 128 256 L 0 128 L 128 128 Z M 256 128 L 128 128 L 0 0 L 128 0 Z" />
+        </svg>
+        <span className="text-white text-2xl font-playfair italic">Orbis</span>
+      </a>
+      <div className="no-scrollbar min-w-0 flex-1 overflow-x-auto md:absolute md:left-1/2 md:top-1/2 md:w-auto md:flex-none md:-translate-x-1/2 md:-translate-y-1/2 md:overflow-visible">
+        <div className="mx-auto flex w-max flex-nowrap items-center gap-1 rounded-full border border-white/30 bg-white/20 px-1.5 py-1.5 backdrop-blur-md">
+          {NAV_LINKS.map((link) => (
+            <a
+              key={link.id}
+              href={`#${link.id}`}
+              aria-current={active === link.id ? "true" : undefined}
+              className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                active === link.id ? "bg-white/25 text-white" : "text-white/75 hover:bg-white/15 hover:text-white"
+              }`}
+            >
+              {link.label}
+            </a>
+          ))}
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+/* ---------------- Page 1: Main ---------------- */
+function OrbisHero() {
+  const mouse = useRef({ x: -999, y: -999 });
+  const smooth = useRef({ x: -999, y: -999 });
+  const rafRef = useRef(0);
+  const [cursorPos, setCursorPos] = useState({ x: -999, y: -999 });
+
+  useEffect(() => {
+    const onMove = (e) => { mouse.current.x = e.clientX; mouse.current.y = e.clientY; };
+    window.addEventListener("mousemove", onMove);
+    const tick = () => {
+      smooth.current.x += (mouse.current.x - smooth.current.x) * 0.1;
+      smooth.current.y += (mouse.current.y - smooth.current.y) * 0.1;
+      setCursorPos((prev) =>
+        Math.abs(prev.x - smooth.current.x) < 0.05 && Math.abs(prev.y - smooth.current.y) < 0.05
+          ? prev
+          : { x: smooth.current.x, y: smooth.current.y }
+      );
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    rafRef.current = requestAnimationFrame(tick);
+    return () => { window.removeEventListener("mousemove", onMove); cancelAnimationFrame(rafRef.current); };
+  }, []);
+
+  return (
+    <section id="main" className="relative w-full overflow-hidden h-screen bg-black" style={{ height: "100dvh" }}>
+      <div className="absolute inset-0 z-10 bg-center bg-cover bg-no-repeat hero-zoom" style={{ backgroundImage: `url(${BG_IMAGE_1})` }} />
+      <RevealLayer image={BG_IMAGE_2} cursorX={cursorPos.x} cursorY={cursorPos.y} />
+
+      <div className="pointer-events-none absolute top-[14%] left-0 right-0 z-50 flex flex-col items-center px-5 text-center">
+        <h1 className="text-white leading-[0.95]">
+          <span className="font-playfair block italic font-normal text-5xl sm:text-7xl md:text-8xl hero-anim hero-reveal" style={{ letterSpacing: "-0.05em", animationDelay: "0.25s" }}>
+            Every layer
+          </span>
+          <span className="block font-normal text-5xl sm:text-7xl md:text-8xl -mt-1 hero-anim hero-reveal" style={{ letterSpacing: "-0.08em", animationDelay: "0.42s" }}>
+            is a timestamp
+          </span>
+        </h1>
+      </div>
+
+      <div className="hidden sm:block absolute bottom-14 left-10 md:left-14 z-50 max-w-[260px] hero-anim hero-fade" style={{ animationDelay: "0.7s" }}>
+        <p className="text-sm text-white/80 leading-relaxed">
+          Each stratum of sediment is a saved page of Earth's history — ancient seabeds, drifting
+          ash, and buried rivers, stacked beneath our feet for millions of years.
+        </p>
+      </div>
+
+      <div className="absolute bottom-10 sm:bottom-24 left-5 right-5 sm:left-auto sm:right-10 md:right-14 z-50 max-w-full sm:max-w-[260px] flex flex-col items-start gap-4 sm:gap-5 hero-anim hero-fade" style={{ animationDelay: "0.85s" }}>
+        <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
+          Our interactive 3D maps let you peel back the crust and trace how rock, fossils, and deep
+          time built the ground you stand on.
+        </p>
+        <a href="#features" className="bg-[#e8702a] hover:bg-[#d2611f] text-white text-sm font-medium px-7 py-3 rounded-full transition-all hover:scale-[1.03] active:scale-95 hover:shadow-lg hover:shadow-[#e8702a]/30">
+          Start Exploring
+        </a>
+      </div>
+
+      <Nav />
+    </section>
+  );
+}
+
+/* ---------------- Page 2: Features ---------------- */
+const CAPABILITIES = [
+  { Icon: ImageIcon, title: "Explore", tags: ["3D Terrain", "Strata Viewer", "Time Slider", "Fossil Pins"], body: "Peel back the crust in a real-time 3D terrain viewer — rotate, zoom, and scrub through millions of years of strata right in your browser." },
+  { Icon: MovieIcon, title: "Learn", tags: ["Micro-Lessons", "Field Guides", "Quizzes", "Glossary"], body: "Bite-size lessons and field guides turn raw geology into stories anyone can follow — no science background required." },
+  { Icon: LightbulbIcon, title: "Tech Stack", tags: ["React", "Three.js", "Next.js", "WebGL"], body: "Real geological data rendered live in the browser — fast, accessible, and built to demo." },
+];
+
+function Capabilities() {
+  return (
+    <section id="features" className="relative min-h-screen overflow-hidden bg-black">
+      <Reveal className="absolute inset-0">
+        <div aria-hidden="true" className="absolute inset-0 z-0 bg-center bg-cover bg-no-repeat" style={{ backgroundImage: `url(${BG_IMAGE_1})` }} />
+        <FadingVideo src={CAPABILITIES_VIDEO} className="absolute inset-0 z-[1] h-full w-full object-cover" />
+      </Reveal>
+
+      <div className="relative z-10 flex min-h-screen flex-col px-8 pb-10 pt-24 md:px-16 lg:px-20">
+        <div className="mb-auto">
+          <Reveal><p className="font-body mb-6 text-sm text-white/80">{"// Features"}</p></Reveal>
+          <Reveal delay={80}>
+            <h2 className="font-heading whitespace-pre-line text-6xl italic leading-[0.9] tracking-[-3px] text-white md:text-7xl lg:text-[6rem]">
+              {"Deep time,\nend to end"}
+            </h2>
+          </Reveal>
+        </div>
+
+        <div className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-3">
+          {CAPABILITIES.map((cap, i) => {
+            const CapIcon = cap.Icon;
+            return (
+              <Reveal key={cap.title} delay={200 + i * 150} className="h-full">
+                <div className="liquid-glass flex min-h-[360px] flex-col rounded-[1.25rem] p-6">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="liquid-glass flex h-11 w-11 shrink-0 items-center justify-center rounded-[0.75rem]">
+                      <CapIcon className="h-5 w-5 text-white" />
+                    </div>
+                    <div className="flex flex-wrap justify-end gap-1.5">
+                      {cap.tags.map((tag) => (
+                        <span key={tag} className="liquid-glass font-body whitespace-nowrap rounded-full px-3 py-1 text-[11px] text-white/90">{tag}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex-1" />
+                  <h3 className="font-heading text-3xl italic leading-none tracking-[-1px] text-white md:text-4xl">{cap.title}</h3>
+                  <p className="font-body mt-3 max-w-[32ch] text-sm font-light leading-snug text-white/90">{cap.body}</p>
+                </div>
+              </Reveal>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------- Page 3: Deep Time ---------------- */
+function CinematicVideo() {
+  const sectionRef = useRef(null);
+  const videoRef = useRef(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (v) { try { v.playbackRate = 0.7; } catch (e) {} }
+  }, []);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") { setInView(true); return; }
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { setInView(true); obs.disconnect(); } });
+    }, { threshold: 0.3 });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const line1 = "UNCOVER THE".split("");
+  const line2 = "DEEP TIME".split("");
+  const renderChars = (chars, offset) =>
+    chars.map((ch, i) => (
+      <span key={i} aria-hidden="true" className={`inline-block ${inView ? "char-in" : "opacity-0"}`}
+        style={inView ? { animationDelay: `${((offset + i) * 0.07).toFixed(2)}s` } : undefined}>
+        {ch === " " ? "\u00A0" : ch}
+      </span>
+    ));
+
+  return (
+    <section ref={sectionRef} id="deep-time" aria-label="Uncover the deep time" className="relative w-full overflow-hidden h-screen bg-black" style={{ height: "100dvh" }}>
+      <video
+        ref={videoRef} src={CINEMATIC_VIDEO} autoPlay muted playsInline preload="auto"
+        onLoadedMetadata={(e) => { try { e.currentTarget.playbackRate = 0.7; } catch (err) {} }}
+        onEnded={(e) => e.currentTarget.pause()}
+        className="absolute inset-0 h-full w-full object-cover object-center"
+      />
+      <div aria-hidden="true" className="absolute inset-0 bg-black/50" />
+      <div className="relative z-10 flex h-full flex-col items-center justify-center px-5 text-center">
+        <h2 className="font-playfair italic text-white" style={{ letterSpacing: "-0.02em" }} aria-label="Uncover the deep time">
+          <span className="block text-4xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl leading-[1.05]">{renderChars(line1, 0)}</span>
+          <span className="block text-4xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl leading-[1.05]">{renderChars(line2, line1.length)}</span>
+        </h2>
+        <p className={`mt-6 max-w-md text-sm sm:text-base font-light leading-relaxed text-white/70 ${inView ? "hero-anim hero-fade" : "opacity-0"}`}
+          style={inView ? { animationDelay: "1.6s" } : undefined}>
+          A descent through ancient seabeds and buried eons, rendered in real-time 3D.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------- Footer ---------------- */
+function Footer() {
+  return (
+    <footer className="bg-black border-t border-white/10 px-5 py-6 text-center">
+      <p className="text-xs text-white/50">
+        Built solo for the 3D Websites Hackathon ·{" "}
+        <a href="https://github.com" target="_blank" rel="noreferrer" className="text-white/70 transition-colors hover:text-[#e8702a]">GitHub ↗</a>
+      </p>
+    </footer>
+  );
+}
+
+/* ---------------- App ---------------- */
+function App() {
+  return (
+    <div className="min-h-screen bg-white tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
+      <OrbisHero />
+      <Capabilities />
+      <CinematicVideo />
+      <Footer />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
