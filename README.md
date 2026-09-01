@@ -2,7 +2,7 @@
 
 **Every layer is a timestamp.**
 
-Orbis is a single-page concept site for an interactive 3D geology explorer, an imagined tool that lets you peel back the Earth's crust and scrub through millions of years of sediment, fossils, and terrain from right inside your browser. This repo is the landing page pitch for that idea, built solo for the **3D Websites Hackathon**.
+Orbis is a single-page concept site for an interactive 3D geology explorer, an imagined tool that lets you peel back the Earth's crust and scrub through millions of years of sediment, fossils, and terrain from right inside your browser. This repo is the landing page pitch for that idea, built for the **3D Websites Hackathon**.
 
 ## What it's about
 
@@ -26,24 +26,6 @@ Orbis is themed around geology and "deep time." The core idea: every layer of ro
 
 Everything lives in a single `index.html` file, so there's no build step required.
 
-## Running it locally
-
-Just open `index.html` in a browser. No install, no server needed (though some browsers restrict `fetch`/module behavior on `file://` URLs, so a local static server is a safer bet if anything looks off):
-
-```bash
-python3 -m http.server 8000
-```
-
-Then visit `http://localhost:8000`.
-
-## Deploying
-
-1. Put `index.html` in a folder (e.g. `orbis/`).
-2. **GitHub Pages:** push the folder to a GitHub repo, then in the repo's Settings → Pages, set Source to "Deploy from a branch," branch `main`, folder `/ (root)`.
-3. **Netlify:** drag the folder onto [app.netlify.com/drop](https://app.netlify.com/drop).
-
-Either way, the generated URL works on any device, phone or laptop, with no further setup.
-
 ## Notes
 
 - All background images and videos are hosted externally (AI-generated assets); an internet connection is required to see them load.
@@ -51,4 +33,4 @@ Either way, the generated URL works on any device, phone or laptop, with no furt
 
 ## Credit
 
-Built solo for the 3D Websites Hackathon.
+Built for the 3D Websites Hackathon, with help from resources available online and from Qwen Studios.
